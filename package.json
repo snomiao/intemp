@@ -3,7 +3,7 @@
   "module": "index.ts",
   "type": "module",
   "bin": {
-    "intemp": "index.ts"
+    "intemp": "bin/intemp.mjs"
   },
   "devDependencies": {
     "@types/bun": "^1.1.2",
@@ -22,13 +22,40 @@
   "version": "1.4.1",
   "main": "index.js",
   "scripts": {
-    "build": "bun build . --outdir . --target=node",
+    "build": "bun build index.ts --outfile index.js --target=node",
     "test": "bun test",
-    "prepack": "bun build . --outdir . --target=node",
+    "prepack": "bun run build",
     "release": "bunx standard-version && git push --follow-tags origin main && npm publish",
     "prepare": "husky"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "files": [
+    "index.ts",
+    "index.js",
+    "bin/intemp.mjs",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "rustify": {
+    "mode": "hybrid",
+    "rootEnv": "INTEMP_PACKAGE_ROOT",
+    "bins": {
+      "intemp": "intemp"
+    }
+  },
+  "release": {
+    "branches": [
+      "main"
+    ],
+    "plugins": [
+      "@semantic-release/commit-analyzer",
+      "@semantic-release/release-notes-generator",
+      "./scripts/stable-release.cjs",
+      "@semantic-release/github"
+    ]
+  }
 }

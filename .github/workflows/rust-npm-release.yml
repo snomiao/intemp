@@ -1,0 +1,37 @@
+name: Rust npm build
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: snomiao/rustify/.github/workflows/rust-npm-build.yml@releases/v1
+    with:
+      manifest: rs/Cargo.toml
+      bins: intemp
+      version: ${{ inputs.version }}
+      # Bun automatically packs every root README.*, including the source
+      # template. Keep it outside the package during this isolated pack job.
+      js-build: |
+        bun install --frozen-lockfile
+        bun run build
+        mv README.intemp.md .rustify/README.intemp.md
+      parity-platforms: '["linux-x64","darwin-arm64","win32-x64"]'
+      parity: >-
+        bun install --frozen-lockfile && bun run build &&
+        node "$RUSTIFY_PARITY" --cases rs/parity.json --ts "bun index.ts"
+        --rs "env INTEMP_PACKAGE_ROOT=$GITHUB_WORKSPACE $RUSTIFY_BIN_DIR/intemp" &&
+        node "$RUSTIFY_PARITY" --cases rs/parity.json --rs "$RUSTIFY_BIN_DIR/intemp"
+        --handback INTEMP_PACKAGE_ROOT=bin/intemp.mjs
+      smoke: intemp
+      smoke-expect: '[]'
+      smoke-extra: |
+        [native] intemp => []
+      smoke-no-binary: |
+        intemp => []

@@ -1,0 +1,15 @@
+[package]
+name = "intemp"
+version = "0.0.0"
+edition = "2021"
+description = "Fill configurations template with inline ${CLOZE} s."
+license = "ISC"
+
+[[bin]]
+name = "intemp"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

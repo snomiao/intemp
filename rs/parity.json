@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "name": "a clean directory has no templates",
+      "args": []
+    },
+    {
+      "name": "a flat local template with a literal body",
+      "args": [],
+      "files": {"note.intemp.txt": "line 1\nline 2\n"},
+      "after": ["cat note.txt"]
+    },
+    {
+      "name": "a flat template substitutes and counts repeated values",
+      "args": [],
+      "env": {"INTEMP_EXAMPLE": "violet", "INTEMP_BLANK": ""},
+      "files": {"note.intemp.md": "${{ INTEMP_EXAMPLE }}|${{env.INTEMP_EXAMPLE}}|${{ INTEMP_BLANK }}\n"},
+      "after": ["cat note.md"]
+    },
+    {
+      "name": "the existing regular output is replaced",
+      "args": [],
+      "env": {"INTEMP_EXAMPLE": "new"},
+      "files": {"x.intemp.txt": "${{INTEMP_EXAMPLE}}", "x.txt": "before"},
+      "after": ["cat x.txt"]
+    },
+    {
+      "name": "local includes use the original renderer",
+      "args": [],
+      "files": {"source.txt": "from local fixture", "x.intemp.txt": "${{file://source.txt}}"},
+      "after": ["cat x.txt"],
+      "handback": "file include"
+    },
+    {
+      "name": "multiple templates use the original ordering",
+      "args": [],
+      "files": {"x.intemp.md": "a", "y.intemp.md": "${{file://x.md}}b"},
+      "after": ["cat x.md y.md"],
+      "handback": "multiple inputs"
+    },
+    {
+      "name": "the opt-out keeps the original renderer",
+      "args": [],
+      "env": {"INTEMP_NO_NATIVE": "1"},
+      "files": {"x.intemp.txt": "opt out"},
+      "after": ["cat x.txt"],
+      "handback": "explicit opt-out"
+    }
+  ]
+}
