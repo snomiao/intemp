@@ -4,8 +4,11 @@ import { readFile, writeFile } from "fs/promises";
 import { glob } from "glob";
 import pMap from "p-map";
 import path from "path";
+import { pathToFileURL } from "node:url";
 
-if (import.meta.main) await intemp();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await intemp();
+}
 
 export default async function intemp({
   dir = ".",

@@ -1,29 +1,47 @@
 import { expect, it } from "bun:test";
-import { readFile, rm } from "fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
 import intemp from "./index.ts";
 
-it("convert web data correctly", async () => {
-  const dir = "tests/web";
-  await rm(dir + "/myip.txt").catch(() => null);
-  await intemp({ dir });
+async function withTemplate(text: string, run: (dir: string, out: string) => Promise<void>) {
+  const dir = await mkdtemp(path.join(tmpdir(), "intemp-test-"));
+  try {
+    await writeFile(path.join(dir, "config.intemp.txt"), text);
+    await run(dir, path.join(dir, "config.txt"));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
 
-  const myip = await (await fetch("https://ifconfig.me/ip")).text();
-  console.log(myip)
-  expect(await readFile(dir + "/myip.txt", "utf8")).toEqual(
-    myip
-  );
+it("inserts the response from the configured fetch", async () => {
+  await withTemplate("${{https://fixture.invalid/message}}", async (dir, out) => {
+    const fetchFixture = async (url: string) => {
+      expect(url).toBe("https://fixture.invalid/message");
+      return new Response("example");
+    };
+    await intemp({ dir, fetch: fetchFixture as typeof fetch });
+    expect(await readFile(out, "utf8")).toBe("example");
+  });
 });
-it("convert env correctly", async () => {
-  const dir = "tests/env";
-  await rm(dir + "/config.yaml").catch(() => null);
-  await intemp({ dir });
 
-  expect(await readFile(dir + "/config.yaml", "utf8")).toEqual(
-    await readFile(dir + "/config.expected.yaml", "utf8")
-  );
+it("substitutes an environment variable", async () => {
+  const key = "INTEMP_TEST_" + randomUUID().replaceAll("-", "");
+  process.env[key] = "fixture";
+  try {
+    await withTemplate("${{ env." + key + " }}", async (dir, out) => {
+      await intemp({ dir });
+      expect(await readFile(out, "utf8")).toBe("fixture");
+    });
+  } finally {
+    delete process.env[key];
+  }
 });
-it("throw when missing env", async () => {
-  const dir = "tests/missing";
-  await rm("/config.yaml").catch(() => null);
-  expect(() => intemp({ dir })).toThrowError(Error);
+
+it("rejects a missing variable without creating the output", async () => {
+  await withTemplate("${{INTEMP_MISSING_" + randomUUID() + "}}", async (dir, out) => {
+    await expect(intemp({ dir })).rejects.toThrow();
+    expect(await Bun.file(out).exists()).toBe(false);
+  });
 });
