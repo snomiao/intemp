@@ -1,5 +1,9 @@
 {
   "name": "intemp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/snomiao/intemp.git"
+  },
   "module": "index.ts",
   "type": "module",
   "bin": {
@@ -25,7 +29,6 @@
     "build": "bun build index.ts --outfile index.js --target=node",
     "test": "bun test",
     "prepack": "bun run build",
-    "release": "bunx standard-version && git push --follow-tags origin main && npm publish",
     "prepare": "husky"
   },
   "keywords": [],

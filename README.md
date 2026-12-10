@@ -12,7 +12,20 @@ original JavaScript renderer. Set `INTEMP_NO_NATIVE=1` to use that renderer dire
 
 Bun is preferred when present. On Node-only systems use Node 22 or newer and allow
 the package's install script so it can select Node. pnpm users can approve the
-`intemp` build script in the installation's scope.
+`intemp` build script in the installation's scope. With pnpm 11 or newer,
+adding the library to a project can fail until that project approves the script,
+including projects where Bun is installed.
+
+## Using the library
+
+Importing `intemp` now leaves templates untouched. Earlier versions could render
+files as soon as the module loaded. Call the default export to render the current
+directory explicitly.
+
+```js
+import intemp from "intemp";
+await intemp();
+```
 
 ## Use cases:
 
